@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SubLingo — Subtitle Translator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0a0f;--surface:#111118;--surface2:#1a1a24;--surface3:#22222f;
+    --border:#2a2a3a;--border2:#3a3a50;--accent:#7c6af7;--accent2:#a594ff;
+    --accent3:#4ade80;--danger:#f87171;--warn:#fbbf24;
+    --text:#e8e8f0;--text2:#a0a0b8;--text3:#606078;
+    --radius:12px;--radius2:8px;--shadow:0 8px 32px rgba(0,0,0,.4);--glow:0 0 20px rgba(124,106,247,.15);
+  }
+  [data-theme="light"] {
+    --bg:#f0f0f8;--surface:#fff;--surface2:#f5f5fc;--surface3:#ebebf5;
+    --border:#dcdce8;--border2:#c8c8dc;--accent:#6254e8;--accent2:#7c6af7;
+    --accent3:#16a34a;--danger:#dc2626;--warn:#d97706;
+    --text:#1a1a2e;--text2:#505068;--text3:#9090a8;
+    --shadow:0 8px 32px rgba(0,0,0,.08);--glow:0 0 20px rgba(98,84,232,.1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.5}
+
+  header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between}
+  [data-theme="light"] header{background:rgba(240,240,248,.88)}
+  .logo{font-family:'Space Mono',monospace;font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .logo span{color:var(--accent2)}
+  .header-right{display:flex;align-items:center;gap:10px}
+  .theme-btn{width:38px;height:38px;border:1px solid var(--border);background:var(--surface2);border-radius:var(--radius2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--text);transition:all .2s}
+  .theme-btn:hover{border-color:var(--accent)}
+  .model-badge{font-family:'Space Mono',monospace;font-size:11px;background:rgba(124,106,247,.15);color:var(--accent2);border:1px solid rgba(124,106,247,.3);border-radius:20px;padding:4px 10px}
+
+  main{max-width:1400px;margin:0 auto;padding:28px 24px;position:relative;z-index:1}
+
+  .lang-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-bottom:20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .lang-bar label{font-size:13px;color:var(--text2);font-weight:500}
+  .lang-select,.parallel-select{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius2);color:var(--text);padding:8px 12px;font-size:14px;font-family:'DM Sans',sans-serif;cursor:pointer;outline:none;transition:border-color .2s}
+  .lang-select:focus,.parallel-select:focus{border-color:var(--accent)}
+  .swap-btn{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius2);color:var(--text2);width:36px;height:36px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .2s}
+  .swap-btn:hover{border-color:var(--accent);color:var(--accent);transform:rotate(180deg)}
+  .api-key-wrap{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .api-input{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius2);color:var(--text);padding:8px 12px;font-size:13px;font-family:'Space Mono',monospace;width:230px;outline:none;transition:border-color .2s}
+  .api-input:focus{border-color:var(--accent)}
+  .api-input::placeholder{color:var(--text3)}
+  .parallel-wrap{display:flex;align-items:center;gap:6px}
+  .parallel-wrap label{font-size:13px;color:var(--text2);white-space:nowrap}
+
+  .dropzone{border:2px dashed var(--border2);border-radius:var(--radius);padding:44px 32px;text-align:center;cursor:pointer;transition:all .25s;background:var(--surface);position:relative;overflow:hidden}
+  .dropzone::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(124,106,247,.07) 0%,transparent 70%);pointer-events:none}
+  .dropzone:hover,.dropzone.drag-over{border-color:var(--accent);background:var(--surface2);box-shadow:var(--glow)}
+  .dropzone-icon{font-size:44px;margin-bottom:14px}
+  .dropzone h3{font-size:19px;font-weight:600;margin-bottom:7px}
+  .dropzone p{color:var(--text2);font-size:14px}
+  .dropzone-hint{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 14px;font-size:12px;color:var(--text3);margin-top:14px;font-family:'Space Mono',monospace}
+  #fileInput{display:none}
+
+  .file-queue{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+  .file-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:12px 16px;display:flex;align-items:center;gap:12px;transition:all .2s;position:relative;overflow:hidden}
+  .file-item::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--border2);border-radius:3px 0 0 3px;transition:background .3s}
+  .file-item.translating::after{background:var(--accent)}
+  .file-item.done::after{background:var(--accent3)}
+  .file-item.error::after{background:var(--danger)}
+  .file-icon{font-size:22px;flex-shrink:0}
+  .file-info{flex:1;min-width:0}
+  .file-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file-meta{font-size:12px;color:var(--text3);margin-top:2px}
+  .error-detail{font-size:11px;color:var(--danger);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+  .file-status{font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px}
+  .status-waiting{background:var(--surface3);color:var(--text3)}
+  .status-translating{background:rgba(124,106,247,.15);color:var(--accent2)}
+  .status-done{background:rgba(74,222,128,.12);color:var(--accent3)}
+  .status-error{background:rgba(248,113,113,.12);color:var(--danger)}
+  .file-progress{position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--border)}
+  .file-progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease;width:0%;border-radius:2px}
+  .file-actions{display:flex;gap:6px;flex-shrink:0}
+  .icon-btn{width:32px;height:32px;border:1px solid var(--border);background:var(--surface2);border-radius:var(--radius2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--text2);transition:all .2s}
+  .icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .icon-btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+
+  .controls{display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:var(--radius2);font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;border:none;transition:all .2s;white-space:nowrap}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#9c8dff);color:#fff;box-shadow:0 4px 14px rgba(124,106,247,.3)}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(124,106,247,.4)}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+  .btn-secondary:disabled{opacity:.4;cursor:not-allowed}
+  .btn-danger{background:rgba(248,113,113,.1);color:var(--danger);border:1px solid rgba(248,113,113,.2)}
+  .btn-danger:hover{background:rgba(248,113,113,.2)}
+  .spacer{flex:1}
+
+  .progress-summary{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-top:18px;display:none}
+  .progress-summary.visible{display:block}
+  .progress-summary-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .progress-summary h4{font-size:14px;font-weight:600}
+  .progress-pct{font-family:'Space Mono',monospace;font-size:13px;color:var(--accent2)}
+  .progress-bar-outer{height:6px;background:var(--surface3);border-radius:3px;overflow:hidden}
+  .progress-bar-inner{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));background-size:200% 100%;animation:shimmer 1.5s infinite linear;border-radius:3px;transition:width .4s ease;width:0%}
+  @keyframes shimmer{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+  .progress-stats{display:flex;gap:20px;margin-top:10px;font-size:12px;color:var(--text3)}
+
+  .info-banner{background:rgba(124,106,247,.07);border:1px solid rgba(124,106,247,.2);border-radius:var(--radius2);padding:10px 14px;font-size:13px;color:var(--text2);display:flex;align-items:flex-start;gap:8px;margin-bottom:16px;line-height:1.5}
+
+  .results-section{margin-top:28px}
+  .results-section h3{font-size:16px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .view-toggle{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);overflow:hidden;margin-bottom:14px;width:fit-content}
+  .view-btn{padding:8px 16px;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;background:transparent;border:none;color:var(--text2);transition:all .2s;display:flex;align-items:center;gap:6px}
+  .view-btn.active{background:var(--accent);color:#fff}
+  .subtitle-result{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:18px}
+  .subtitle-result-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--surface2)}
+  .subtitle-result-name{font-size:14px;font-weight:500;flex:1}
+  .side-by-side-grid{display:grid;grid-template-columns:1fr 1fr}
+  .side-col{padding:16px;max-height:420px;overflow-y:auto}
+  .side-col:first-child{border-right:1px solid var(--border)}
+  .side-col-header{font-size:11px;font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  .sub-entry{margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+  .sub-entry:last-child{border-bottom:none;margin-bottom:0}
+  .sub-index{font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);margin-bottom:2px}
+  .sub-time{font-family:'Space Mono',monospace;font-size:11px;color:var(--text3);margin-bottom:4px}
+  .sub-text{font-size:14px;line-height:1.5;white-space:pre-wrap}
+  .sub-text.translated{color:var(--accent2)}
+  .stacked-view{padding:16px;max-height:500px;overflow-y:auto}
+  .stacked-entry{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+  .stacked-entry:last-child{border-bottom:none}
+  .stacked-meta{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+  .side-col::-webkit-scrollbar,.stacked-view::-webkit-scrollbar{width:4px}
+  .side-col::-webkit-scrollbar-track,.stacked-view::-webkit-scrollbar-track{background:transparent}
+  .side-col::-webkit-scrollbar-thumb,.stacked-view::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+  .toast-container{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:999}
+  .toast{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius2);padding:12px 16px;font-size:14px;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;animation:slideIn .3s ease;max-width:360px}
+  .toast.success{border-left:3px solid var(--accent3)}
+  .toast.error{border-left:3px solid var(--danger)}
+  .toast.info{border-left:3px solid var(--accent)}
+  @keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+  .spinner{width:14px;height:14px;border:2px solid rgba(124,106,247,.3);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  @media(max-width:768px){
+    .side-by-side-grid{grid-template-columns:1fr}
+    .side-col:first-child{border-right:none;border-bottom:1px solid var(--border)}
+    .stacked-entry{grid-template-columns:1fr}
+    .api-key-wrap{margin-left:0;width:100%}
+    .api-input{width:100%}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎬</div>
+    Sub<span>Lingo</span>
+  </div>
+  <div class="header-right">
+    <span class="model-badge">gemini-2.5-flash</span>
+    <button class="theme-btn" id="themeBtn">🌙</button>
+  </div>
+</header>
+
+<main>
+  <div class="lang-bar">
+    <label>Manba:</label>
+    <select class="lang-select" id="sourceLang">
+      <option value="English" selected>🇺🇸 Inglizcha</option>
+      <option value="Russian">🇷🇺 Ruscha</option>
+      <option value="German">🇩🇪 Nemischa</option>
+      <option value="French">🇫🇷 Fransuzcha</option>
+      <option value="Spanish">🇪🇸 Ispancha</option>
+      <option value="Turkish">🇹🇷 Turkcha</option>
+      <option value="Arabic">🇸🇦 Arabcha</option>
+      <option value="Chinese">🇨🇳 Xitoycha</option>
+      <option value="Japanese">🇯🇵 Yaponcha</option>
+      <option value="Korean">🇰🇷 Koreycha</option>
+    </select>
+    <button class="swap-btn" id="swapBtn">⇄</button>
+    <select class="lang-select" id="targetLang">
+      <option value="Uzbek" selected>🇺🇿 O'zbekcha</option>
+      <option value="Russian">🇷🇺 Ruscha</option>
+      <option value="English">🇺🇸 Inglizcha</option>
+      <option value="German">🇩🇪 Nemischa</option>
+      <option value="French">🇫🇷 Fransuzcha</option>
+      <option value="Spanish">🇪🇸 Ispancha</option>
+      <option value="Turkish">🇹🇷 Turkcha</option>
+      <option value="Kazakh">🇰🇿 Qozoqcha</option>
+      <option value="Tajik">🇹🇯 Tojikcha</option>
+    </select>
+    <div class="api-key-wrap">
+      <label>Gemini API:</label>
+      <input type="password" class="api-input" id="apiKey" placeholder="AIzaSy..." autocomplete="off">
+      <div class="parallel-wrap">
+        <label>⚡ Parallel:</label>
+        <select class="parallel-select" id="parallelCount">
+          <option value="1">1x</option>
+          <option value="2">2x</option>
+          <option value="3" selected>3x</option>
+          <option value="5">5x</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-banner">
+    ⚡ <span>Model: <b>gemini-2.5-flash</b> (rasmiy eng so'nggi). Parallel chunklar bilan tezkor tarjima. Har blok ID bilan kuzatiladi — vaqt teglari <b>hech qachon</b> chalkashmaydi.</span>
+  </div>
+
+  <div class="dropzone" id="dropzone">
+    <div class="dropzone-icon">📁</div>
+    <h3>Subtitle fayllarni yuklang</h3>
+    <p>Fayllarni bu yerga tashlang yoki bosib tanlang</p>
+    <div class="dropzone-hint">📄 .srt &nbsp;·&nbsp; .vtt &nbsp;·&nbsp; .ass &nbsp;·&nbsp; .ssa</div>
+    <input type="file" id="fileInput" accept=".srt,.vtt,.ass,.ssa,.sub" multiple>
+  </div>
+
+  <div class="file-queue" id="fileQueue"></div>
+
+  <div class="controls" id="controls" style="display:none">
+    <button class="btn btn-primary" id="translateBtn">✨ Barchasini tarjima qilish</button>
+    <button class="btn btn-secondary" id="retryBtn">🔄 Xatolarni qayta urinish</button>
+    <div class="spacer"></div>
+    <button class="btn btn-secondary" id="zipBtn" disabled>📦 ZIP yuklash</button>
+    <button class="btn btn-danger" id="clearAllBtn">🗑 Hammasini o'chirish</button>
+  </div>
+
+  <div class="progress-summary" id="progressSummary">
+    <div class="progress-summary-header">
+      <h4>Tarjima jarayoni</h4>
+      <span class="progress-pct" id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar"></div></div>
+    <div class="progress-stats">
+      <span>✅ <span id="statDone">0</span> tayyor</span>
+      <span>⏳ <span id="statPending">0</span> jarayonda</span>
+      <span>❌ <span id="statError">0</span> xato</span>
+    </div>
+  </div>
+
+  <div class="results-section" id="resultsSection" style="display:none">
+    <h3>📋 Tarjima natijalari</h3>
+    <div class="view-toggle">
+      <button class="view-btn active" data-view="side">⬌ Yonma-yon</button>
+      <button class="view-btn" data-view="stacked">↕ Qatlamli</button>
+      <button class="view-btn" data-view="translated">🎯 Faqat tarjima</button>
+    </div>
+    <div id="resultsContainer"></div>
+  </div>
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── CORRECT MODEL (gemini-2.5-flash, Google AI docs March 2026) ──
+const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const CHUNK_SIZE = 25;
+
+const files = new Map();
+let fileIdCounter = 0;
+let currentView = 'side';
+
+// Theme
+let isDark = true;
+document.getElementById('themeBtn').addEventListener('click', () => {
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+});
+
+// Lang swap
+document.getElementById('swapBtn').addEventListener('click', () => {
+  const s = document.getElementById('sourceLang'), t = document.getElementById('targetLang');
+  const tmp = s.value;
+  if ([...t.options].some(o=>o.value===s.value) && [...s.options].some(o=>o.value===t.value)) {
+    s.value = t.value; t.value = tmp;
+  }
+});
+
+// Drop zone
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('drag-over'); handleFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', () => { handleFiles(fileInput.files); fileInput.value = ''; });
+
+function handleFiles(list) {
+  [...list].forEach(f => {
+    const ext = f.name.split('.').pop().toLowerCase();
+    if (!['srt','vtt','ass','ssa','sub'].includes(ext)) {
+      showToast(`❌ ${f.name} — qo'llab-quvvatlanmaydi`, 'error'); return;
+    }
+    const id = ++fileIdCounter;
+    files.set(id, { id, file: f, parsed: null, translated: null, status: 'waiting', progress: 0, errorMsg: '' });
+    appendFileItem(id);
+    readFile(id);
+  });
+  updateUI();
+}
+
+function readFile(id) {
+  const entry = files.get(id);
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      entry.parsed = parseSubtitle(e.target.result, entry.file.name.split('.').pop().toLowerCase());
+      updateFileItem(id);
+    } catch(err) { entry.status='error'; entry.errorMsg='Parse xatosi: '+err.message; updateFileItem(id); }
+  };
+  r.onerror = () => { entry.status='error'; entry.errorMsg="Fayl o'qib bo'lmadi"; updateFileItem(id); };
+  r.readAsText(entry.file, 'utf-8');
+}
+
+// ── PARSERS ──
+function parseSubtitle(text, ext) {
+  const t = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  if (ext==='srt'||ext==='sub') return parseSRT(t);
+  if (ext==='vtt') return parseVTT(t);
+  if (ext==='ass'||ext==='ssa') return parseASS(t);
+  return parseSRT(t);
+}
+
+function parseSRT(text) {
+  const blocks = text.trim().split(/\n\s*\n/);
+  const entries = [];
+  for (const b of blocks) {
+    const lines = b.trim().split('\n');
+    if (lines.length < 2) continue;
+    const timeIdx = lines.findIndex(l => l.includes('-->'));
+    if (timeIdx < 0) continue;
+    const idx = parseInt(lines.slice(0,timeIdx).join('').trim()) || (entries.length+1);
+    const txt = lines.slice(timeIdx+1).join('\n').trim();
+    if (txt) entries.push({ id: idx, time: lines[timeIdx].trim(), text: txt });
+  }
+  return { format:'srt', entries };
+}
+
+function parseVTT(text) {
+  const lines = text.split('\n'); const entries=[]; let i=0, c=1;
+  while (i<lines.length && !lines[i].includes('-->')) i++;
+  while (i<lines.length) {
+    if (lines[i].includes('-->')) {
+      const time=lines[i].trim(); const tl=[]; i++;
+      while(i<lines.length&&lines[i].trim()!==''){tl.push(lines[i]);i++;}
+      if(tl.length) entries.push({id:c++,time,text:tl.join('\n').trim()});
+    } else i++;
+  }
+  return {format:'vtt',entries};
+}
+
+function parseASS(text) {
+  const lines=text.split('\n'); const entries=[]; let inE=false; let fc=[]; let c=1;
+  for (const ln of lines) {
+    if(ln.trim()==='[Events]'){inE=true;continue;}
+    if(inE&&ln.startsWith('Format:')){fc=ln.replace('Format:','').split(',').map(x=>x.trim());continue;}
+    if(inE&&ln.startsWith('Dialogue:')){
+      const p=ln.replace('Dialogue:','').split(',');
+      const g=n=>{const i=fc.indexOf(n);return n==='Text'?p.slice(i).join(',').trim():(p[i]||'').trim();};
+      const raw=g('Text').replace(/\{[^}]*\}/g,'').replace(/\\N/g,'\n').replace(/\\n/g,'\n');
+      if(raw.trim()) entries.push({id:c++,time:`${g('Start')} --> ${g('End')}`,text:raw.trim()});
+    }
+  }
+  return {format:'ass',entries};
+}
+
+// ── FILE ITEMS ──
+function appendFileItem(id) {
+  const d=document.createElement('div'); d.id=`file-${id}`;
+  document.getElementById('fileQueue').appendChild(d);
+  updateFileItem(id);
+}
+
+function updateFileItem(id) {
+  const el=document.getElementById(`file-${id}`); if(!el) return;
+  const e=files.get(id);
+  const size=(e.file.size/1024).toFixed(1)+' KB';
+  const count=e.parsed?e.parsed.entries.length+' blok':'o\'qilmoqda...';
+  let sc='status-waiting',st='⏳ Kutmoqda';
+  if(e.status==='translating'){sc='status-translating';st='<span class="spinner"></span> Tarjima';}
+  else if(e.status==='done'){sc='status-done';st='✅ Tayyor';}
+  else if(e.status==='error'){sc='status-error';st='❌ Xato';}
+  el.className=`file-item${e.status==='translating'?' translating':e.status==='done'?' done':e.status==='error'?' error':''}`;
+  el.innerHTML=`
+    <div class="file-icon">📄</div>
+    <div class="file-info">
+      <div class="file-name">${esc(e.file.name)}</div>
+      <div class="file-meta">${size} · ${count}</div>
+      ${e.errorMsg?`<div class="error-detail" title="${esc(e.errorMsg)}">⚠ ${esc(e.errorMsg)}</div>`:''}
+    </div>
+    <span class="file-status ${sc}">${st}</span>
+    <div class="file-actions">
+      ${e.status==='done'?`<button class="icon-btn" onclick="downloadFile(${id})" title="Yuklab olish">💾</button>`:''}
+      <button class="icon-btn danger" onclick="removeFile(${id})">✕</button>
+    </div>
+    <div class="file-progress"><div class="file-progress-bar" id="prog-${id}" style="width:${e.progress}%"></div></div>`;
+}
+
+function removeFile(id) {
+  files.delete(id);
+  const el=document.getElementById(`file-${id}`); if(el) el.remove();
+  updateUI(); renderResults();
+}
+
+function updateUI() {
+  const ctrl=document.getElementById('controls');
+  ctrl.style.display=files.size>0?'flex':'none';
+  document.getElementById('zipBtn').disabled=[...files.values()].filter(f=>f.status==='done').length===0;
+  updateProgressSummary();
+}
+
+// ── TRANSLATION ──
+async function translateAllFiles() {
+  const apiKey=document.getElementById('apiKey').value.trim();
+  if(!apiKey){showToast('⚠️ Gemini API kalitini kiriting!','error');return;}
+  const toRun=[...files.values()].filter(f=>f.status==='waiting'||f.status==='error');
+  if(!toRun.length){showToast('Hammasi tarjima qilingan','info');return;}
+  setButtons(true);
+  document.getElementById('progressSummary').classList.add('visible');
+  const src=document.getElementById('sourceLang').value;
+  const tgt=document.getElementById('targetLang').value;
+  const parallel=parseInt(document.getElementById('parallelCount').value);
+  for(const entry of toRun){
+    await translateFile(entry,apiKey,src,tgt,parallel);
+    updateUI(); renderResults();
+  }
+  setButtons(false);
+  const errs=[...files.values()].filter(f=>f.status==='error').length;
+  showToast(errs?`⚠️ ${errs} ta xato bilan tugatildi`:'✅ Hammasi tarjima qilindi!',errs?'error':'success');
+  updateUI();
+}
+
+function setButtons(disabled) {
+  document.getElementById('translateBtn').disabled=disabled;
+  document.getElementById('retryBtn').disabled=disabled;
+}
+
+async function translateFile(entry,apiKey,src,tgt,parallel) {
+  if(!entry.parsed||!entry.parsed.entries.length){
+    entry.status='error'; entry.errorMsg="Fayl bo'sh yoki o'qib bo'lmadi";
+    updateFileItem(entry.id); return;
+  }
+  entry.status='translating'; entry.progress=0; updateFileItem(entry.id);
+  const all=entry.parsed.entries;
+  const chunks=[];
+  for(let i=0;i<all.length;i+=CHUNK_SIZE) chunks.push({items:all.slice(i,i+CHUNK_SIZE)});
+
+  // translatedMap: keyed by ORIGINAL entry.id — order NEVER confused
+  const tMap=new Map();
+  let done=0;
+
+  const doChunk=async(chunk)=>{
+    try {
+      const res=await callGeminiWithRetry(chunk.items,src,tgt,apiKey);
+      chunk.items.forEach((item,i)=>tMap.set(item.id,res[i]??item.text));
+    } catch(err) {
+      chunk.items.forEach(item=>tMap.set(item.id,item.text));
+      console.warn('Chunk xatosi:',err.message);
+    }
+    done++;
+    entry.progress=Math.round(done/chunks.length*100);
+    const pb=document.getElementById(`prog-${entry.id}`);
+    if(pb) pb.style.width=entry.progress+'%';
+    updateProgressSummary();
+  };
+
+  for(let i=0;i<chunks.length;i+=parallel)
+    await Promise.all(chunks.slice(i,i+parallel).map(doChunk));
+
+  // Rebuild in ORIGINAL ORDER — timestamps always match their text
+  entry.translated={...entry.parsed,entries:all.map(item=>({...item,translatedText:tMap.get(item.id)??item.text}))};
+  entry.status='done'; entry.progress=100;
+  updateFileItem(entry.id); updateProgressSummary();
+}
+
+async function callGeminiWithRetry(items,src,tgt,apiKey,retries=2){
+  for(let i=0;i<=retries;i++){
+    try{return await callGemini(items,src,tgt,apiKey);}
+    catch(err){if(i===retries)throw err; await sleep(1500*(i+1));}
+  }
+}
+
+async function callGemini(items,src,tgt,apiKey){
+  const input=items.map((item,i)=>`${i+1}|||${item.text.replace(/\n/g,' \\n ')}`).join('\n');
+  const prompt=`Translate subtitle lines from ${src} to ${tgt}.
+Rules:
+- Return EXACTLY ${items.length} lines
+- Format: NUMBER|||translated_text
+- Preserve \\n markers
+- Natural subtitle style, no literal translations
+- Output ONLY the ${items.length} lines, nothing else
+
+${input}`;
+
+  const body={
+    contents:[{parts:[{text:prompt}]}],
+    generationConfig:{temperature:0.1,maxOutputTokens:8192}
+  };
+
+  const resp=await fetch(`${GEMINI_URL}?key=${apiKey}`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)
+  });
+
+  if(!resp.ok){
+    const e=await resp.json().catch(()=>({}));
+    throw new Error(e?.error?.message||`HTTP ${resp.status}: ${resp.statusText}`);
+  }
+
+  const data=await resp.json();
+
+  if(data.candidates?.[0]?.finishReason==='SAFETY')
+    throw new Error('Xavfsizlik filtri blokladi');
+
+  const raw=data.candidates?.[0]?.content?.parts?.[0]?.text||'';
+  if(!raw.trim()) throw new Error('Bo\'sh javob qaytdi');
+
+  const rMap=new Map();
+  for(const ln of raw.trim().split('\n')){
+    const m=ln.match(/^(\d+)\|\|\|(.*)$/);
+    if(m) rMap.set(parseInt(m[1])-1, m[2].replace(/ \\n /g,'\n').trim());
+  }
+  return items.map((item,i)=>rMap.has(i)?rMap.get(i):item.text);
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// ── PROGRESS ──
+function updateProgressSummary(){
+  const all=[...files.values()];
+  const done=all.filter(f=>f.status==='done').length;
+  const pending=all.filter(f=>f.status==='waiting'||f.status==='translating').length;
+  const errors=all.filter(f=>f.status==='error').length;
+  const pct=all.length?Math.round(done/all.length*100):0;
+  document.getElementById('progressPct').textContent=pct+'%';
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('statDone').textContent=done;
+  document.getElementById('statPending').textContent=pending;
+  document.getElementById('statError').textContent=errors;
+}
+
+// ── RENDER RESULTS ──
+function renderResults(){
+  const section=document.getElementById('resultsSection');
+  const container=document.getElementById('resultsContainer');
+  const done=[...files.values()].filter(f=>f.status==='done'&&f.translated);
+  if(!done.length){section.style.display='none';return;}
+  section.style.display='block'; container.innerHTML='';
+  done.forEach(entry=>{
+    const div=document.createElement('div'); div.className='subtitle-result';
+    div.innerHTML=`<div class="subtitle-result-header">
+      <span>📄</span>
+      <span class="subtitle-result-name">${esc(entry.file.name)} → ${esc(outName(entry.file.name))}</span>
+      <button class="icon-btn" onclick="downloadFile(${entry.id})">💾</button>
+    </div>${buildView(entry)}`;
+    container.appendChild(div);
+  });
+}
+
+function buildView(entry){
+  const E=entry.translated.entries;
+  const src=document.getElementById('sourceLang').value;
+  const tgt=document.getElementById('targetLang').value;
+  if(currentView==='side') return `<div class="side-by-side-grid">
+    <div class="side-col"><div class="side-col-header">Asl (${src})</div>${E.map(e=>`<div class="sub-entry"><div class="sub-index">#${e.id}</div><div class="sub-time">${esc(e.time)}</div><div class="sub-text">${esc(e.text)}</div></div>`).join('')}</div>
+    <div class="side-col"><div class="side-col-header">Tarjima (${tgt})</div>${E.map(e=>`<div class="sub-entry"><div class="sub-index">#${e.id}</div><div class="sub-time">${esc(e.time)}</div><div class="sub-text translated">${esc(e.translatedText||e.text)}</div></div>`).join('')}</div>
+  </div>`;
+  if(currentView==='stacked') return `<div class="stacked-view">${E.map(e=>`<div class="stacked-entry"><div class="stacked-meta"><span class="sub-index">#${e.id}</span><span class="sub-time">${esc(e.time)}</span></div><div class="sub-text">${esc(e.text)}</div><div class="sub-text translated">${esc(e.translatedText||e.text)}</div></div>`).join('')}</div>`;
+  return `<div class="side-col" style="max-height:500px;overflow-y:auto;padding:16px">${E.map(e=>`<div class="sub-entry"><div class="sub-index">#${e.id}</div><div class="sub-time">${esc(e.time)}</div><div class="sub-text translated">${esc(e.translatedText||e.text)}</div></div>`).join('')}</div>`;
+}
+
+document.querySelectorAll('.view-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.view-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); currentView=btn.dataset.view; renderResults();
+  });
+});
+
+// ── EXPORT ──
+function outName(n){return n.replace(/\.[^.]+$/,'_uz.srt');}
+
+function buildSRT(entry){
+  return entry.translated.entries.map(e=>`${e.id}\n${e.time}\n${e.translatedText||e.text}`).join('\n\n')+'\n';
+}
+
+function downloadFile(id){
+  const e=files.get(id); if(!e?.translated) return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([buildSRT(e)],{type:'text/plain;charset=utf-8'}));
+  a.download=outName(e.file.name); a.click(); URL.revokeObjectURL(a.href);
+  showToast(`💾 ${outName(e.file.name)} yuklandi`,'success');
+}
+
+document.getElementById('zipBtn').addEventListener('click',async()=>{
+  const done=[...files.values()].filter(f=>f.status==='done'&&f.translated);
+  if(!done.length) return;
+  showToast('📦 ZIP tayyorlanmoqda...','info');
+  try {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+    const zip=new JSZip();
+    done.forEach(e=>zip.file(outName(e.file.name),buildSRT(e)));
+    const blob=await zip.generateAsync({type:'blob'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=`subtitles_uz_${Date.now()}.zip`;
+    a.click(); URL.revokeObjectURL(a.href);
+    showToast(`✅ ZIP yuklandi (${done.length} fayl)`,'success');
+  } catch(e){done.forEach(entry=>downloadFile(entry.id));showToast('📁 Alohida yuklanmoqda...','info');}
+});
+
+function loadScript(src){
+  return new Promise((res,rej)=>{
+    if(document.querySelector(`script[src="${src}"]`)) return res();
+    const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej;
+    document.head.appendChild(s);
+  });
+}
+
+// Controls
+document.getElementById('translateBtn').addEventListener('click',translateAllFiles);
+document.getElementById('retryBtn').addEventListener('click',()=>{
+  [...files.values()].filter(f=>f.status==='error').forEach(e=>{e.status='waiting';e.errorMsg='';e.progress=0;updateFileItem(e.id);});
+  translateAllFiles();
+});
+document.getElementById('clearAllBtn').addEventListener('click',()=>{
+  if(!confirm("Barcha fayllarni o'chirasizmi?")) return;
+  files.clear(); document.getElementById('fileQueue').innerHTML='';
+  document.getElementById('progressSummary').classList.remove('visible');
+  updateUI(); renderResults();
+});
+
+// Toast
+function showToast(msg,type='info'){
+  const c=document.getElementById('toastContainer');
+  const el=document.createElement('div'); el.className=`toast ${type}`; el.textContent=msg;
+  c.appendChild(el);
+  setTimeout(()=>{el.style.animation='slideIn .3s ease reverse';setTimeout(()=>el.remove(),300);},3500);
+}
+
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+</script>
+</body>
+</html>
